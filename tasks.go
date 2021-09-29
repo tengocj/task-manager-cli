@@ -43,3 +43,28 @@ func AddTask(tasks []Task, title string) ([]Task, Task, error) {
 	return append(tasks, task), task, nil
 }
 
+func findTask(tasks []Task, id int) int {
+	for index, task := range tasks {
+		if task.ID == id {
+			return index
+		}
+	}
+	return -1
+}
+
+// CompleteTask marks a task as done and returns the updated slice and task.
+func CompleteTask(tasks []Task, id int) ([]Task, Task, error) {
+	if id <= 0 {
+		return tasks, Task{}, fmt.Errorf("id must be a positive integer")
+	}
+	index := findTask(tasks, id)
+	if index == -1 {
+		return tasks, Task{}, fmt.Errorf("task #%d was not found", id)
+	}
+	if tasks[index].Done {
+		return tasks, Task{}, fmt.Errorf("task #%d is already done", id)
+	}
+	tasks[index].Done = true
+	return tasks, tasks[index], nil
+}
+
