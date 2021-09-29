@@ -68,3 +68,47 @@ func CompleteTask(tasks []Task, id int) ([]Task, Task, error) {
 	return tasks, tasks[index], nil
 }
 
+// FilterTasks returns tasks matching "all", "pending" or "done".
+func FilterTasks(tasks []Task, status string) ([]Task, error) {
+	clean := strings.ToLower(strings.TrimSpace(status))
+	if clean != "all" && clean != "pending" && clean != "done" {
+		return nil, fmt.Errorf("status must be all, pending or done")
+	}
+	var filtered []Task
+	for _, task := range tasks {
+		switch clean {
+		case "all":
+			filtered = append(filtered, task)
+		case "pending":
+			if !task.Done {
+				filtered = append(filtered, task)
+			}
+		case "done":
+			if task.Done {
+				filtered = append(filtered, task)
+			}
+		}
+	}
+	if filtered == nil {
+		filtered = []Task{}
+	}
+	return filtered, nil
+}
+
+func validateTasks(tasks []Task) error {
+	seen := map[int]bool{}
+	for index, task := range tasks {
+		if task.ID <= 0 {
+			return fmt.Errorf("task at position %d has an invalid id", index+1)
+		}
+		if seen[task.ID] {
+			return fmt.Errorf("duplicate task id %d", task.ID)
+		}
+		seen[task.ID] = true
+		if strings.TrimSpace(task.Title) == "" {
+			return fmt.Errorf("task #%d has an empty title", task.ID)
+		}
+	}
+	return nil
+}
+
