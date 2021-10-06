@@ -112,3 +112,64 @@ func validateTasks(tasks []Task) error {
 	return nil
 }
 
+// LoadTasks reads the task file. A missing file is treated as an empty list.
+func LoadTasks(path string) ([]Task, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return []Task{}, nil
+		}
+		return nil, err
+	}
+	var file TaskFile
+	if err := json.Unmarshal(data, &file); err != nil {
+		return nil, fmt.Errorf("could not read task file %s: %w", path, err)
+	}
+	if file.Tasks == nil {
+		file.Tasks = []Task{}
+	}
+	if err := validateTasks(file.Tasks); err != nil {
+		return nil, fmt.Errorf("invalid task file %s: %w", path, err)
+	}
+	return file.Tasks, nil
+}
+
+// SaveTasks writes the task list atomically as indented JSON.
+func SaveTasks(path string, tasks []Task) error {
+	if tasks == nil {
+		tasks = []Task{}
+	}
+	data, err := json.MarshalIndent(TaskFile{Tasks: tasks}, "", "  ")
+	if err != nil {
+		return err
+	}
+	data = append(data, '\n')
+
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	temp, err := os.CreateTemp(dir, "."+filepath.Base(path)+".*.tmp")
+	if err != nil {
+		return err
+	}
+	tempName := temp.Name()
+	cleanup := true
+	defer func() {
+		if cleanup {
+			os.Remove(tempName)
+		}
+	}()
+	if _, err := temp.Write(data); err != nil {
+		temp.Close()
+		return err
+	}
+	if err := temp.Close(); err != nil {
+		return err
+	}
+	if err := os.Rename(tempName, path); err != nil {
+		return err
+	}
+	cleanup = false
+	return nil
+}
