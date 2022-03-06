@@ -33,3 +33,49 @@ func TestAddTaskRejectsEmptyTitle(t *testing.T) {
 	}
 }
 
+func TestCompleteTask(t *testing.T) {
+	tasks, _, _ := AddTask(nil, "List old sneakers")
+	tasks, _, _ = AddTask(tasks, "Ship sold pair")
+
+	updated, task, err := CompleteTask(tasks, 2)
+	if err != nil {
+		t.Fatalf("CompleteTask error: %v", err)
+	}
+	if !task.Done || !updated[1].Done || updated[0].Done {
+		t.Fatalf("unexpected done flags: %+v", updated)
+	}
+
+	if _, _, err := CompleteTask(updated, 2); err == nil || !strings.Contains(err.Error(), "already done") {
+		t.Fatalf("second CompleteTask error = %v, want already done", err)
+	}
+	if _, _, err := CompleteTask(updated, 99); err == nil || !strings.Contains(err.Error(), "not found") {
+		t.Fatalf("missing CompleteTask error = %v, want not found", err)
+	}
+	if _, _, err := CompleteTask(updated, 0); err == nil || !strings.Contains(err.Error(), "positive") {
+		t.Fatalf("invalid id CompleteTask error = %v, want positive id error", err)
+	}
+}
+
+func TestFilterTasks(t *testing.T) {
+	tasks, _, _ := AddTask(nil, "One")
+	tasks, _, _ = AddTask(tasks, "Two")
+	tasks, _, _ = AddTask(tasks, "Three")
+	tasks, _, _ = CompleteTask(tasks, 2)
+
+	all, err := FilterTasks(tasks, "all")
+	if err != nil || len(all) != 3 {
+		t.Fatalf("all filter = %+v, %v", all, err)
+	}
+	pending, err := FilterTasks(tasks, " PENDING ")
+	if err != nil || len(pending) != 2 || pending[0].ID != 1 || pending[1].ID != 3 {
+		t.Fatalf("pending filter = %+v, %v", pending, err)
+	}
+	done, err := FilterTasks(tasks, "done")
+	if err != nil || len(done) != 1 || done[0].ID != 2 {
+		t.Fatalf("done filter = %+v, %v", done, err)
+	}
+	if _, err := FilterTasks(tasks, "later"); err == nil {
+		t.Fatal("invalid status filter succeeded, want error")
+	}
+}
+
