@@ -79,3 +79,57 @@ func TestFilterTasks(t *testing.T) {
 	}
 }
 
+func TestSaveLoadPersistenceAndMissingFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "nested", "tasks.json")
+	missing, err := LoadTasks(path)
+	if err != nil || len(missing) != 0 {
+		t.Fatalf("LoadTasks missing = %+v, %v", missing, err)
+	}
+
+	tasks, _, _ := AddTask(nil, "List old sneakers")
+	tasks, _, _ = AddTask(tasks, "Ship sold pair")
+	tasks, _, _ = CompleteTask(tasks, 1)
+	if err := SaveTasks(path, tasks); err != nil {
+		t.Fatalf("SaveTasks error: %v", err)
+	}
+	loaded, err := LoadTasks(path)
+	if err != nil {
+		t.Fatalf("LoadTasks error: %v", err)
+	}
+	if !reflect.DeepEqual(loaded, tasks) {
+		t.Fatalf("loaded = %+v, want %+v", loaded, tasks)
+	}
+}
+
+func TestLoadTasksMalformedJSON(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "tasks.json")
+	if err := os.WriteFile(path, []byte("[not an object"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := LoadTasks(path); err == nil || !strings.Contains(err.Error(), "could not read task file") {
+		t.Fatalf("error = %v, want malformed file error", err)
+	}
+}
+
+func TestLoadTasksRejectsInvalidData(t *testing.T) {
+	tests := []struct {
+		name    string
+		content string
+		want    string
+	}{
+		{"empty title", `{"tasks":[{"id":1,"title":"  ","done":false}]}`, "empty title"},
+		{"bad id", `{"tasks":[{"id":0,"title":"Task","done":false}]}`, "invalid id"},
+		{"duplicate id", `{"tasks":[{"id":1,"title":"A","done":false},{"id":1,"title":"B","done":false}]}`, "duplicate task id 1"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "tasks.json")
+			if err := os.WriteFile(path, []byte(tt.content), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := LoadTasks(path); err == nil || !strings.Contains(err.Error(), tt.want) {
+				t.Fatalf("error = %v, want it to contain %q", err, tt.want)
+			}
+		})
+	}
+}
