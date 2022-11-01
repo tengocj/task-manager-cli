@@ -58,3 +58,60 @@ func TestRunAddListDone(t *testing.T) {
 	}
 }
 
+func TestRunEmptyListAndNoMatches(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "tasks.json")
+	out, err := runTask("list", "--file", path)
+	if err != nil || out != "No tasks found.\n" {
+		t.Fatalf("empty list = %q, %v", out, err)
+	}
+
+	if _, err := runTask("add", "--file", path, "Only task"); err != nil {
+		t.Fatal(err)
+	}
+	out, err = runTask("list", "--file", path, "--status", "done")
+	if err != nil {
+		t.Fatalf("no-match list error: %v", err)
+	}
+	if !strings.Contains(out, "No matching tasks.") || !strings.Contains(out, "0 of 1 tasks done.") {
+		t.Fatalf("unexpected no-match output:\n%s", out)
+	}
+}
+
+func TestRunValidationErrors(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "tasks.json")
+
+	tests := []struct {
+		args []string
+		want string
+	}{
+		{[]string{"add", "--file", path}, "title is required"},
+		{[]string{"done", "--file", path}, "exactly one task id"},
+		{[]string{"done", "--file", path, "abc"}, "positive integer"},
+		{[]string{"done", "--file", path, "5"}, "not found"},
+		{[]string{"list", "--file", path, "--status", "later"}, "status must be"},
+		{[]string{"nope", "--file", path}, "unknown command"},
+	}
+	for _, tt := range tests {
+		if _, err := runTask(tt.args...); err == nil || !strings.Contains(err.Error(), tt.want) {
+			t.Fatalf("runTask(%v) error = %v, want it to contain %q", tt.args, err, tt.want)
+		}
+	}
+	if _, statErr := os.Stat(path); !os.IsNotExist(statErr) {
+		t.Fatalf("invalid commands should not create the task file")
+	}
+}
+
+func TestRunMalformedFileIsNotOverwritten(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "tasks.json")
+	original := `{"tasks": [broken`
+	if err := os.WriteFile(path, []byte(original), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := runTask("add", "--file", path, "New task"); err == nil || !strings.Contains(err.Error(), "could not read task file") {
+		t.Fatalf("error = %v, want malformed file error", err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil || string(data) != original {
+		t.Fatalf("file was overwritten: %q, %v", string(data), err)
+	}
+}
