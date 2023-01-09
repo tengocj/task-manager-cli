@@ -1,0 +1,19 @@
+{
+  "tasks": [
+    {
+      "id": 1,
+      "title": "List old sneakers on marketplace",
+      "done": true
+    },
+    {
+      "id": 2,
+      "title": "Take photos of Dunk Low Panda",
+      "done": false
+    },
+    {
+      "id": 3,
+      "title": "Ship sold pair to buyer",
+      "done": false
+    }
+  ]
+}
