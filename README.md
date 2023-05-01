@@ -44,3 +44,10 @@ $ go run . done --file /tmp/demo-tasks.json 1
 Completed #1: List old sneakers on marketplace
 ```
 
+## Data format
+
+`tasks.json` stores `{"tasks": [{"id": 1, "title": "...", "done": false}]}`.
+A missing file is treated as an empty list; malformed JSON, duplicate ids or
+empty titles produce a clear error and the file is left untouched. Writes use
+a temporary file plus rename so a failed save does not corrupt existing tasks.
+
