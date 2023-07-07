@@ -51,3 +51,15 @@ A missing file is treated as an empty list; malformed JSON, duplicate ids or
 empty titles produce a clear error and the file is left untouched. Writes use
 a temporary file plus rename so a failed save does not corrupt existing tasks.
 
+## Tests
+
+```bash
+go test ./...
+go vet ./...
+```
+
+## Limitations
+
+- Single user, single local task file; no priorities, due dates, tags or notes.
+- Tasks can be added and completed, but not renamed, reopened or deleted.
+- No locking for two processes writing the same file at the same time.
