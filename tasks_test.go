@@ -56,6 +56,36 @@ func TestCompleteTask(t *testing.T) {
 	}
 }
 
+func TestEditTask(t *testing.T) {
+	tasks, _, _ := AddTask(nil, "List old sneakers")
+	tasks, _, _ = AddTask(tasks, "Ship sold pair")
+	tasks, _, _ = CompleteTask(tasks, 2)
+
+	updated, task, err := EditTask(tasks, 1, "  List   old sneakers  ")
+	if err != nil {
+		t.Fatalf("EditTask error: %v", err)
+	}
+	if task.ID != 1 || task.Title != "List old sneakers" || task.Done {
+		t.Fatalf("updated task = %+v", task)
+	}
+	if updated[1].Done != true || updated[1].Title != "Ship sold pair" {
+		t.Fatalf("other tasks changed: %+v", updated)
+	}
+
+	if _, _, err := EditTask(updated, 2, "Ship pair today"); err != nil {
+		t.Fatalf("edit done task error: %v", err)
+	}
+	if _, _, err := EditTask(updated, 1, "   "); err == nil || !strings.Contains(err.Error(), "title cannot be empty") {
+		t.Fatalf("empty title error = %v", err)
+	}
+	if _, _, err := EditTask(updated, 9, "Missing"); err == nil || !strings.Contains(err.Error(), "not found") {
+		t.Fatalf("missing task error = %v", err)
+	}
+	if _, _, err := EditTask(updated, 0, "Bad id"); err == nil || !strings.Contains(err.Error(), "positive") {
+		t.Fatalf("bad id error = %v", err)
+	}
+}
+
 func TestFilterTasks(t *testing.T) {
 	tasks, _, _ := AddTask(nil, "One")
 	tasks, _, _ = AddTask(tasks, "Two")

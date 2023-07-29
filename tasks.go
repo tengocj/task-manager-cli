@@ -68,6 +68,23 @@ func CompleteTask(tasks []Task, id int) ([]Task, Task, error) {
 	return tasks, tasks[index], nil
 }
 
+// EditTask changes the title of an existing task.
+func EditTask(tasks []Task, id int, title string) ([]Task, Task, error) {
+	if id <= 0 {
+		return tasks, Task{}, fmt.Errorf("id must be a positive integer")
+	}
+	cleanTitle := strings.Join(strings.Fields(title), " ")
+	if cleanTitle == "" {
+		return tasks, Task{}, fmt.Errorf("title cannot be empty")
+	}
+	index := findTask(tasks, id)
+	if index == -1 {
+		return tasks, Task{}, fmt.Errorf("task #%d was not found", id)
+	}
+	tasks[index].Title = cleanTitle
+	return tasks, tasks[index], nil
+}
+
 // FilterTasks returns tasks matching "all", "pending" or "done".
 func FilterTasks(tasks []Task, status string) ([]Task, error) {
 	clean := strings.ToLower(strings.TrimSpace(status))

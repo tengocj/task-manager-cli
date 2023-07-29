@@ -77,6 +77,40 @@ func TestRunEmptyListAndNoMatches(t *testing.T) {
 	}
 }
 
+func TestRunEditTask(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "tasks.json")
+	if _, err := runTask("add", "--file", path, "List old sneakers"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := runTask("add", "--file", path, "Ship sold pair"); err != nil {
+		t.Fatal(err)
+	}
+
+	out, err := runTask("edit", "--file", path, "1", "List", "old", "pairs")
+	if err != nil {
+		t.Fatalf("edit error: %v", err)
+	}
+	if out != "Updated #1: List old pairs\n" {
+		t.Fatalf("edit output = %q", out)
+	}
+	tasks, err := LoadTasks(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tasks[0].Title != "List old pairs" || tasks[1].Title != "Ship sold pair" {
+		t.Fatalf("saved tasks = %+v", tasks)
+	}
+
+	_, err = runTask("edit", "--file", path, "1")
+	if err == nil || !strings.Contains(err.Error(), "id and title") {
+		t.Fatalf("missing title error = %v", err)
+	}
+	_, err = runTask("edit", "--file", path, "abc", "New title")
+	if err == nil || !strings.Contains(err.Error(), "positive integer") {
+		t.Fatalf("bad id error = %v", err)
+	}
+}
+
 func TestRunValidationErrors(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "tasks.json")
 
