@@ -77,6 +77,40 @@ func TestRunEmptyListAndNoMatches(t *testing.T) {
 	}
 }
 
+func TestRunReopenTask(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "tasks.json")
+	if _, err := runTask("add", "--file", path, "List old sneakers"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := runTask("done", "--file", path, "1"); err != nil {
+		t.Fatal(err)
+	}
+
+	out, err := runTask("reopen", "--file", path, "1")
+	if err != nil {
+		t.Fatalf("reopen error: %v", err)
+	}
+	if out != "Reopened #1: List old sneakers\n" {
+		t.Fatalf("reopen output = %q", out)
+	}
+	tasks, err := LoadTasks(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tasks[0].Done {
+		t.Fatalf("task still done: %+v", tasks)
+	}
+
+	_, err = runTask("reopen", "--file", path, "1")
+	if err == nil || !strings.Contains(err.Error(), "is not done") {
+		t.Fatalf("second reopen error = %v", err)
+	}
+	_, err = runTask("reopen", "--file", path)
+	if err == nil || !strings.Contains(err.Error(), "exactly one task id") {
+		t.Fatalf("missing id error = %v", err)
+	}
+}
+
 func TestRunEditTask(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "tasks.json")
 	if _, err := runTask("add", "--file", path, "List old sneakers"); err != nil {

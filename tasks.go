@@ -68,6 +68,22 @@ func CompleteTask(tasks []Task, id int) ([]Task, Task, error) {
 	return tasks, tasks[index], nil
 }
 
+// ReopenTask marks a completed task as pending again.
+func ReopenTask(tasks []Task, id int) ([]Task, Task, error) {
+	if id <= 0 {
+		return tasks, Task{}, fmt.Errorf("id must be a positive integer")
+	}
+	index := findTask(tasks, id)
+	if index == -1 {
+		return tasks, Task{}, fmt.Errorf("task #%d was not found", id)
+	}
+	if !tasks[index].Done {
+		return tasks, Task{}, fmt.Errorf("task #%d is not done", id)
+	}
+	tasks[index].Done = false
+	return tasks, tasks[index], nil
+}
+
 // EditTask changes the title of an existing task.
 func EditTask(tasks []Task, id int, title string) ([]Task, Task, error) {
 	if id <= 0 {

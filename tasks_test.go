@@ -56,6 +56,29 @@ func TestCompleteTask(t *testing.T) {
 	}
 }
 
+func TestReopenTask(t *testing.T) {
+	tasks, _, _ := AddTask(nil, "List old sneakers")
+	tasks, _, _ = AddTask(tasks, "Ship sold pair")
+	tasks, _, _ = CompleteTask(tasks, 1)
+
+	updated, task, err := ReopenTask(tasks, 1)
+	if err != nil {
+		t.Fatalf("ReopenTask error: %v", err)
+	}
+	if task.Done || updated[0].Done {
+		t.Fatalf("task should be pending after reopen: %+v", updated)
+	}
+	if _, _, err := ReopenTask(updated, 1); err == nil || !strings.Contains(err.Error(), "is not done") {
+		t.Fatalf("pending reopen error = %v", err)
+	}
+	if _, _, err := ReopenTask(updated, 9); err == nil || !strings.Contains(err.Error(), "not found") {
+		t.Fatalf("missing reopen error = %v", err)
+	}
+	if _, _, err := ReopenTask(updated, 0); err == nil || !strings.Contains(err.Error(), "positive") {
+		t.Fatalf("bad id reopen error = %v", err)
+	}
+}
+
 func TestEditTask(t *testing.T) {
 	tasks, _, _ := AddTask(nil, "List old sneakers")
 	tasks, _, _ = AddTask(tasks, "Ship sold pair")
