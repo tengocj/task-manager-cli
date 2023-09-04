@@ -68,6 +68,20 @@ func CompleteTask(tasks []Task, id int) ([]Task, Task, error) {
 	return tasks, tasks[index], nil
 }
 
+// RemoveTask deletes a task and returns the updated slice and removed task.
+func RemoveTask(tasks []Task, id int) ([]Task, Task, error) {
+	if id <= 0 {
+		return tasks, Task{}, fmt.Errorf("id must be a positive integer")
+	}
+	index := findTask(tasks, id)
+	if index == -1 {
+		return tasks, Task{}, fmt.Errorf("task #%d was not found", id)
+	}
+	removed := tasks[index]
+	updated := append(tasks[:index], tasks[index+1:]...)
+	return updated, removed, nil
+}
+
 // ReopenTask marks a completed task as pending again.
 func ReopenTask(tasks []Task, id int) ([]Task, Task, error) {
 	if id <= 0 {

@@ -12,7 +12,7 @@ import (
 
 func run(args []string, stdout io.Writer) error {
 	if len(args) == 0 {
-		return fmt.Errorf("usage: task-manager <add|list|done|edit|reopen> [flags]")
+		return fmt.Errorf("usage: task-manager <add|list|done|edit|reopen|remove> [flags]")
 	}
 
 	switch args[0] {
@@ -155,6 +155,38 @@ func run(args []string, stdout io.Writer) error {
 		fmt.Fprintf(stdout, "Reopened #%d: %s\n", task.ID, task.Title)
 		return nil
 
+	case "remove":
+		flags := flag.NewFlagSet("task-manager remove", flag.ContinueOnError)
+		flags.SetOutput(io.Discard)
+		file := flags.String("file", defaultTasksFile, "JSON task file")
+		if err := flags.Parse(args[1:]); err != nil {
+			if errors.Is(err, flag.ErrHelp) {
+				fmt.Fprintln(stdout, "Usage: task-manager remove [--file tasks.json] ID")
+				return nil
+			}
+			return err
+		}
+		if flags.NArg() != 1 {
+			return fmt.Errorf("remove needs exactly one task id")
+		}
+		id, err := strconv.Atoi(flags.Arg(0))
+		if err != nil {
+			return fmt.Errorf("id must be a positive integer")
+		}
+		tasks, err := LoadTasks(*file)
+		if err != nil {
+			return err
+		}
+		updated, task, err := RemoveTask(tasks, id)
+		if err != nil {
+			return err
+		}
+		if err := SaveTasks(*file, updated); err != nil {
+			return err
+		}
+		fmt.Fprintf(stdout, "Removed #%d: %s\n", task.ID, task.Title)
+		return nil
+
 	case "edit":
 		flags := flag.NewFlagSet("task-manager edit", flag.ContinueOnError)
 		flags.SetOutput(io.Discard)
@@ -189,7 +221,7 @@ func run(args []string, stdout io.Writer) error {
 		return nil
 
 	default:
-		return fmt.Errorf("unknown command %q; use add, list, done, edit or reopen", args[0])
+		return fmt.Errorf("unknown command %q; use add, list, done, edit, reopen or remove", args[0])
 	}
 }
 

@@ -77,6 +77,40 @@ func TestRunEmptyListAndNoMatches(t *testing.T) {
 	}
 }
 
+func TestRunRemoveTask(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "tasks.json")
+	if _, err := runTask("add", "--file", path, "List old sneakers"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := runTask("add", "--file", path, "Ship sold pair"); err != nil {
+		t.Fatal(err)
+	}
+
+	out, err := runTask("remove", "--file", path, "1")
+	if err != nil {
+		t.Fatalf("remove error: %v", err)
+	}
+	if out != "Removed #1: List old sneakers\n" {
+		t.Fatalf("remove output = %q", out)
+	}
+	tasks, err := LoadTasks(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(tasks) != 1 || tasks[0].ID != 2 {
+		t.Fatalf("remaining tasks = %+v", tasks)
+	}
+
+	_, err = runTask("remove", "--file", path, "1")
+	if err == nil || !strings.Contains(err.Error(), "not found") {
+		t.Fatalf("missing task error = %v", err)
+	}
+	_, err = runTask("remove", "--file", path, "one")
+	if err == nil || !strings.Contains(err.Error(), "positive integer") {
+		t.Fatalf("bad id error = %v", err)
+	}
+}
+
 func TestRunReopenTask(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "tasks.json")
 	if _, err := runTask("add", "--file", path, "List old sneakers"); err != nil {

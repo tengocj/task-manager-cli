@@ -56,6 +56,29 @@ func TestCompleteTask(t *testing.T) {
 	}
 }
 
+func TestRemoveTask(t *testing.T) {
+	tasks, _, _ := AddTask(nil, "List old sneakers")
+	tasks, _, _ = AddTask(tasks, "Ship sold pair")
+	tasks, _, _ = AddTask(tasks, "Take photos")
+
+	updated, removed, err := RemoveTask(tasks, 2)
+	if err != nil {
+		t.Fatalf("RemoveTask error: %v", err)
+	}
+	if removed.ID != 2 || removed.Title != "Ship sold pair" {
+		t.Fatalf("removed = %+v", removed)
+	}
+	if len(updated) != 2 || updated[0].ID != 1 || updated[1].ID != 3 {
+		t.Fatalf("updated = %+v", updated)
+	}
+	if _, _, err := RemoveTask(updated, 2); err == nil || !strings.Contains(err.Error(), "not found") {
+		t.Fatalf("missing remove error = %v", err)
+	}
+	if _, _, err := RemoveTask(updated, -1); err == nil || !strings.Contains(err.Error(), "positive") {
+		t.Fatalf("bad id remove error = %v", err)
+	}
+}
+
 func TestReopenTask(t *testing.T) {
 	tasks, _, _ := AddTask(nil, "List old sneakers")
 	tasks, _, _ = AddTask(tasks, "Ship sold pair")
