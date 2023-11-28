@@ -155,6 +155,28 @@ func TestFilterTasks(t *testing.T) {
 	}
 }
 
+func TestSearchTasks(t *testing.T) {
+	tasks, _, _ := AddTask(nil, "List old sneakers")
+	tasks, _, _ = AddTask(tasks, "Ship pair to buyer")
+	tasks, _, _ = AddTask(tasks, "Take photos of old Dunk")
+	tasks, _, _ = CompleteTask(tasks, 1)
+
+	matches, err := SearchTasks(tasks, "  OLD ")
+	if err != nil {
+		t.Fatalf("SearchTasks error: %v", err)
+	}
+	if len(matches) != 2 || matches[0].ID != 1 || matches[1].ID != 3 {
+		t.Fatalf("search matches = %+v", matches)
+	}
+	matches, err = SearchTasks(tasks, "ship")
+	if err != nil || len(matches) != 1 || matches[0].ID != 2 {
+		t.Fatalf("ship search = %+v, %v", matches, err)
+	}
+	if _, err := SearchTasks(tasks, "   "); err == nil || !strings.Contains(err.Error(), "cannot be empty") {
+		t.Fatalf("empty search error = %v", err)
+	}
+}
+
 func TestSaveLoadPersistenceAndMissingFile(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "nested", "tasks.json")
 	missing, err := LoadTasks(path)

@@ -77,6 +77,56 @@ func TestRunEmptyListAndNoMatches(t *testing.T) {
 	}
 }
 
+func TestRunListSearch(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "tasks.json")
+	if _, err := runTask("add", "--file", path, "List old sneakers"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := runTask("add", "--file", path, "Ship pair to buyer"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := runTask("add", "--file", path, "Take photos of old Dunk"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := runTask("done", "--file", path, "1"); err != nil {
+		t.Fatal(err)
+	}
+
+	out, err := runTask("list", "--file", path, "--search", "old")
+	if err != nil {
+		t.Fatalf("list search error: %v", err)
+	}
+	if !strings.Contains(out, "[x] 1. List old sneakers") ||
+		!strings.Contains(out, "[ ] 3. Take photos of old Dunk") ||
+		strings.Contains(out, "Ship pair to buyer") {
+		t.Fatalf("unexpected search output:\n%s", out)
+	}
+	if !strings.Contains(out, "1 of 3 tasks done.") {
+		t.Fatalf("missing footer:\n%s", out)
+	}
+
+	out, err = runTask("list", "--file", path, "--status", "pending", "--search", "old")
+	if err != nil {
+		t.Fatalf("combined filter error: %v", err)
+	}
+	if strings.Contains(out, "List old sneakers") || !strings.Contains(out, "Take photos of old Dunk") {
+		t.Fatalf("unexpected combined filter output:\n%s", out)
+	}
+
+	out, err = runTask("list", "--file", path, "--search", "zzz")
+	if err != nil {
+		t.Fatalf("empty search result error: %v", err)
+	}
+	if !strings.Contains(out, "No matching tasks.") {
+		t.Fatalf("missing no-match message:\n%s", out)
+	}
+
+	_, err = runTask("list", "--file", path, "--search", "   ")
+	if err == nil || !strings.Contains(err.Error(), "cannot be empty") {
+		t.Fatalf("blank search error = %v", err)
+	}
+}
+
 func TestRunRemoveTask(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "tasks.json")
 	if _, err := runTask("add", "--file", path, "List old sneakers"); err != nil {

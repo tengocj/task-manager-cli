@@ -50,9 +50,10 @@ func run(args []string, stdout io.Writer) error {
 		flags.SetOutput(io.Discard)
 		file := flags.String("file", defaultTasksFile, "JSON task file")
 		status := flags.String("status", "all", "all, pending or done")
+		search := flags.String("search", "", "only show tasks containing this text")
 		if err := flags.Parse(args[1:]); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
-				fmt.Fprintln(stdout, "Usage: task-manager list [--file tasks.json] [--status all|pending|done]")
+				fmt.Fprintln(stdout, "Usage: task-manager list [--file tasks.json] [--status all|pending|done] [--search TEXT]")
 				return nil
 			}
 			return err
@@ -67,6 +68,12 @@ func run(args []string, stdout io.Writer) error {
 		filtered, err := FilterTasks(tasks, *status)
 		if err != nil {
 			return err
+		}
+		if *search != "" {
+			filtered, err = SearchTasks(filtered, *search)
+			if err != nil {
+				return err
+			}
 		}
 		if len(tasks) == 0 {
 			fmt.Fprintln(stdout, "No tasks found.")

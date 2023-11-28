@@ -98,6 +98,22 @@ func ReopenTask(tasks []Task, id int) ([]Task, Task, error) {
 	return tasks, tasks[index], nil
 }
 
+// SearchTasks returns tasks whose title contains the search text, ignoring
+// letter case.
+func SearchTasks(tasks []Task, search string) ([]Task, error) {
+	needle := strings.ToLower(strings.TrimSpace(search))
+	if needle == "" {
+		return nil, fmt.Errorf("search text cannot be empty")
+	}
+	matches := []Task{}
+	for _, task := range tasks {
+		if strings.Contains(strings.ToLower(task.Title), needle) {
+			matches = append(matches, task)
+		}
+	}
+	return matches, nil
+}
+
 // EditTask changes the title of an existing task.
 func EditTask(tasks []Task, id int, title string) ([]Task, Task, error) {
 	if id <= 0 {
