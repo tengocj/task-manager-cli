@@ -1,7 +1,8 @@
 # Task Manager CLI
 
-A small command-line to-do list written in Go. Tasks can be created, listed,
-filtered and marked as done, and are saved to a local JSON file between runs.
+A small command-line to-do list written in Go. Tasks can be created, edited,
+listed, searched, marked as done, reopened and removed, and are saved to a local
+JSON file between runs.
 
 ## Prerequisites
 
@@ -17,17 +18,24 @@ go run . add "Buy sneaker cleaner"
 go run . add --file /tmp/demo-tasks.json "List old sneakers on marketplace"
 go run . add --file /tmp/demo-tasks.json "Ship sold pair to buyer"
 
-# List tasks (all, pending, or done)
+# List tasks (all, pending, or done) and search titles
 go run . list --file /tmp/demo-tasks.json
 go run . list --file /tmp/demo-tasks.json --status pending
+go run . list --file /tmp/demo-tasks.json --search sneakers
+go run . list --file /tmp/demo-tasks.json --status pending --search old
 
-# Mark a task as done
+# Mark a task as done, reopen it, edit its title, or remove it
 go run . done --file /tmp/demo-tasks.json 1
+go run . reopen --file /tmp/demo-tasks.json 1
+go run . edit --file /tmp/demo-tasks.json 2 Take photos for listing
+go run . remove --file /tmp/demo-tasks.json 3
 ```
 
 Task titles are trimmed and repeated spaces are collapsed. Each new task gets
 the next integer id. Completing an unknown or already completed task prints an
-error.
+error, and reopening a task that is still pending is an error too. `list`
+filters can be combined; `--search` matches any part of the title and ignores
+letter case.
 
 ### Sample output
 
@@ -42,6 +50,15 @@ $ go run . list --file examples/sample_tasks.json
 
 $ go run . done --file /tmp/demo-tasks.json 1
 Completed #1: List old sneakers on marketplace
+
+$ go run . reopen --file /tmp/demo-tasks.json 1
+Reopened #1: List old sneakers on marketplace
+
+$ go run . edit --file /tmp/demo-tasks.json 2 Take photos of Dunk Low Panda
+Updated #2: Take photos of Dunk Low Panda
+
+$ go run . remove --file /tmp/demo-tasks.json 3
+Removed #3: Ship sold pair to buyer
 ```
 
 ## Data format
@@ -61,5 +78,7 @@ go vet ./...
 ## Limitations
 
 - Single user, single local task file; no priorities, due dates, tags or notes.
-- Tasks can be added and completed, but not renamed, reopened or deleted.
+- Ids are not reused after a task is removed, and there is no undo.
+- There is no full-text search of completed history beyond the current task
+  titles.
 - No locking for two processes writing the same file at the same time.
