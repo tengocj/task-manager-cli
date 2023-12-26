@@ -79,6 +79,26 @@ func TestRemoveTask(t *testing.T) {
 	}
 }
 
+func TestClearDone(t *testing.T) {
+	tasks := []Task{
+		{ID: 1, Title: "First", Done: true},
+		{ID: 2, Title: "Second", Done: false},
+		{ID: 3, Title: "Third", Done: true},
+	}
+	updated, cleared := ClearDone(tasks)
+	if cleared != 2 || len(updated) != 1 || updated[0].ID != 2 {
+		t.Fatalf("ClearDone = %+v, %d", updated, cleared)
+	}
+	unchanged, cleared := ClearDone(updated)
+	if cleared != 0 || len(unchanged) != 1 || unchanged[0].ID != 2 {
+		t.Fatalf("ClearDone on pending tasks = %+v, %d", unchanged, cleared)
+	}
+	empty, cleared := ClearDone(nil)
+	if cleared != 0 || empty == nil || len(empty) != 0 {
+		t.Fatalf("ClearDone(nil) = %#v, %d", empty, cleared)
+	}
+}
+
 func TestReopenTask(t *testing.T) {
 	tasks, _, _ := AddTask(nil, "List old sneakers")
 	tasks, _, _ = AddTask(tasks, "Ship sold pair")

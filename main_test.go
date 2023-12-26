@@ -229,6 +229,55 @@ func TestRunEditTask(t *testing.T) {
 	}
 }
 
+func TestRunClearDoneTasks(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "tasks.json")
+	for _, title := range []string{"First", "Second", "Third"} {
+		if _, err := runTask("add", "--file", path, title); err != nil {
+			t.Fatalf("add %q error: %v", title, err)
+		}
+	}
+	if _, err := runTask("done", "--file", path, "1"); err != nil {
+		t.Fatalf("done 1 error: %v", err)
+	}
+	if _, err := runTask("done", "--file", path, "3"); err != nil {
+		t.Fatalf("done 3 error: %v", err)
+	}
+	out, err := runTask("clear", "--file", path)
+	if err != nil {
+		t.Fatalf("clear error: %v", err)
+	}
+	if out != "Cleared 2 completed tasks.\n" {
+		t.Fatalf("clear output = %q", out)
+	}
+	tasks, err := LoadTasks(path)
+	if err != nil {
+		t.Fatalf("LoadTasks error: %v", err)
+	}
+	if len(tasks) != 1 || tasks[0].ID != 2 || tasks[0].Title != "Second" || tasks[0].Done {
+		t.Fatalf("tasks after clear = %+v", tasks)
+	}
+	out, err = runTask("clear", "--file", path)
+	if err != nil || out != "No completed tasks to clear.\n" {
+		t.Fatalf("second clear = %q, %v", out, err)
+	}
+
+	single := filepath.Join(t.TempDir(), "single.json")
+	if _, err := runTask("add", "--file", single, "Only"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := runTask("done", "--file", single, "1"); err != nil {
+		t.Fatal(err)
+	}
+	out, err = runTask("clear", "--file", single)
+	if err != nil || out != "Cleared 1 completed task.\n" {
+		t.Fatalf("single clear = %q, %v", out, err)
+	}
+	if _, err := runTask("clear", "--file", path, "extra"); err == nil ||
+		!strings.Contains(err.Error(), "unexpected argument") {
+		t.Fatalf("extra arg error = %v", err)
+	}
+}
+
 func TestRunValidationErrors(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "tasks.json")
 

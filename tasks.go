@@ -82,6 +82,21 @@ func RemoveTask(tasks []Task, id int) ([]Task, Task, error) {
 	return updated, removed, nil
 }
 
+// ClearDone removes every completed task and returns the remaining tasks and
+// how many were removed.
+func ClearDone(tasks []Task) ([]Task, int) {
+	remaining := make([]Task, 0, len(tasks))
+	removed := 0
+	for _, task := range tasks {
+		if task.Done {
+			removed++
+			continue
+		}
+		remaining = append(remaining, task)
+	}
+	return remaining, removed
+}
+
 // ReopenTask marks a completed task as pending again.
 func ReopenTask(tasks []Task, id int) ([]Task, Task, error) {
 	if id <= 0 {

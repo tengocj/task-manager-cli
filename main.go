@@ -12,7 +12,7 @@ import (
 
 func run(args []string, stdout io.Writer) error {
 	if len(args) == 0 {
-		return fmt.Errorf("usage: task-manager <add|list|done|edit|reopen|remove> [flags]")
+		return fmt.Errorf("usage: task-manager <add|list|done|edit|reopen|remove|clear> [flags]")
 	}
 
 	switch args[0] {
@@ -227,8 +227,41 @@ func run(args []string, stdout io.Writer) error {
 		fmt.Fprintf(stdout, "Updated #%d: %s\n", task.ID, task.Title)
 		return nil
 
+	case "clear":
+		flags := flag.NewFlagSet("task-manager clear", flag.ContinueOnError)
+		flags.SetOutput(io.Discard)
+		file := flags.String("file", defaultTasksFile, "JSON task file")
+		if err := flags.Parse(args[1:]); err != nil {
+			if errors.Is(err, flag.ErrHelp) {
+				fmt.Fprintln(stdout, "Usage: task-manager clear [--file tasks.json]")
+				return nil
+			}
+			return err
+		}
+		if flags.NArg() > 0 {
+			return fmt.Errorf("unexpected argument %q", flags.Arg(0))
+		}
+		tasks, err := LoadTasks(*file)
+		if err != nil {
+			return err
+		}
+		updated, cleared := ClearDone(tasks)
+		if cleared == 0 {
+			fmt.Fprintln(stdout, "No completed tasks to clear.")
+			return nil
+		}
+		if err := SaveTasks(*file, updated); err != nil {
+			return err
+		}
+		noun := "tasks"
+		if cleared == 1 {
+			noun = "task"
+		}
+		fmt.Fprintf(stdout, "Cleared %d completed %s.\n", cleared, noun)
+		return nil
+
 	default:
-		return fmt.Errorf("unknown command %q; use add, list, done, edit, reopen or remove", args[0])
+		return fmt.Errorf("unknown command %q; use add, list, done, edit, reopen, remove or clear", args[0])
 	}
 }
 
