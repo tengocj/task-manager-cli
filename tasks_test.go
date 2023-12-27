@@ -122,6 +122,53 @@ func TestReopenTask(t *testing.T) {
 	}
 }
 
+func TestSortTasks(t *testing.T) {
+	tasks := []Task{
+		{ID: 1, Title: "Zebra", Done: true},
+		{ID: 2, Title: "apple", Done: false},
+		{ID: 3, Title: "Mango", Done: false},
+		{ID: 4, Title: "Berry", Done: true},
+	}
+	byTitle, err := SortTasks(tasks, "title", false)
+	if err != nil {
+		t.Fatalf("SortTasks title error: %v", err)
+	}
+	wantTitle := []int{2, 4, 3, 1}
+	for i, id := range wantTitle {
+		if byTitle[i].ID != id {
+			t.Fatalf("title order = %+v, want ids %v", byTitle, wantTitle)
+		}
+	}
+	reversed, err := SortTasks(tasks, "title", true)
+	if err != nil {
+		t.Fatalf("SortTasks reverse error: %v", err)
+	}
+	if reversed[0].ID != 1 || reversed[3].ID != 2 {
+		t.Fatalf("reverse title order = %+v", reversed)
+	}
+	byStatus, err := SortTasks(tasks, "status", false)
+	if err != nil {
+		t.Fatalf("SortTasks status error: %v", err)
+	}
+	wantStatus := []int{2, 3, 1, 4}
+	for i, id := range wantStatus {
+		if byStatus[i].ID != id {
+			t.Fatalf("status order = %+v, want ids %v", byStatus, wantStatus)
+		}
+	}
+	byID, err := SortTasks(tasks, " ID ", true)
+	if err != nil || byID[0].ID != 4 || byID[3].ID != 1 {
+		t.Fatalf("reverse id order = %+v, %v", byID, err)
+	}
+	if tasks[0].ID != 1 || tasks[1].ID != 2 {
+		t.Fatalf("SortTasks changed original order: %+v", tasks)
+	}
+	if _, err := SortTasks(tasks, "priority", false); err == nil ||
+		!strings.Contains(err.Error(), "sort must be") {
+		t.Fatalf("bad sort error = %v", err)
+	}
+}
+
 func TestEditTask(t *testing.T) {
 	tasks, _, _ := AddTask(nil, "List old sneakers")
 	tasks, _, _ = AddTask(tasks, "Ship sold pair")

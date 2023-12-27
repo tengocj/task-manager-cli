@@ -278,6 +278,41 @@ func TestRunClearDoneTasks(t *testing.T) {
 	}
 }
 
+func TestRunListSorting(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "tasks.json")
+	for _, title := range []string{"Zebra", "apple", "Mango"} {
+		if _, err := runTask("add", "--file", path, title); err != nil {
+			t.Fatalf("add %q error: %v", title, err)
+		}
+	}
+	if _, err := runTask("done", "--file", path, "1"); err != nil {
+		t.Fatal(err)
+	}
+	out, err := runTask("list", "--file", path, "--sort", "title")
+	if err != nil {
+		t.Fatalf("sorted list error: %v", err)
+	}
+	if !(strings.Index(out, "apple") < strings.Index(out, "Mango") &&
+		strings.Index(out, "Mango") < strings.Index(out, "Zebra")) {
+		t.Fatalf("title sort order wrong:\n%s", out)
+	}
+	out, err = runTask("list", "--file", path, "--sort", "status", "--reverse")
+	if err != nil {
+		t.Fatalf("status reverse error: %v", err)
+	}
+	if !(strings.Index(out, "[x] 1. Zebra") < strings.Index(out, "[ ] 2. apple")) {
+		t.Fatalf("status reverse order wrong:\n%s", out)
+	}
+	if _, err := runTask("list", "--file", path, "--reverse"); err == nil ||
+		!strings.Contains(err.Error(), "--reverse requires --sort") {
+		t.Fatalf("reverse without sort error = %v", err)
+	}
+	if _, err := runTask("list", "--file", path, "--sort", "priority"); err == nil ||
+		!strings.Contains(err.Error(), "sort must be") {
+		t.Fatalf("bad sort error = %v", err)
+	}
+}
+
 func TestRunValidationErrors(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "tasks.json")
 

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 )
 
@@ -127,6 +128,38 @@ func SearchTasks(tasks []Task, search string) ([]Task, error) {
 		}
 	}
 	return matches, nil
+}
+
+// SortTasks returns a sorted copy of the task list. Title order ignores letter
+// case, and status order puts pending tasks before completed ones.
+func SortTasks(tasks []Task, field string, reverse bool) ([]Task, error) {
+	clean := strings.ToLower(strings.TrimSpace(field))
+	var less func(a, b Task) bool
+	switch clean {
+	case "id":
+		less = func(a, b Task) bool { return a.ID < b.ID }
+	case "title":
+		less = func(a, b Task) bool {
+			return strings.ToLower(a.Title) < strings.ToLower(b.Title)
+		}
+	case "status":
+		less = func(a, b Task) bool {
+			if a.Done != b.Done {
+				return !a.Done
+			}
+			return a.ID < b.ID
+		}
+	default:
+		return nil, fmt.Errorf("sort must be id, title or status")
+	}
+	sorted := append([]Task(nil), tasks...)
+	sort.SliceStable(sorted, func(i, j int) bool {
+		if reverse {
+			return less(sorted[j], sorted[i])
+		}
+		return less(sorted[i], sorted[j])
+	})
+	return sorted, nil
 }
 
 // EditTask changes the title of an existing task.

@@ -51,15 +51,20 @@ func run(args []string, stdout io.Writer) error {
 		file := flags.String("file", defaultTasksFile, "JSON task file")
 		status := flags.String("status", "all", "all, pending or done")
 		search := flags.String("search", "", "only show tasks containing this text")
+		sortBy := flags.String("sort", "", "sort by id, title or status")
+		reverse := flags.Bool("reverse", false, "reverse the sort order")
 		if err := flags.Parse(args[1:]); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
-				fmt.Fprintln(stdout, "Usage: task-manager list [--file tasks.json] [--status all|pending|done] [--search TEXT]")
+				fmt.Fprintln(stdout, "Usage: task-manager list [--file tasks.json] [--status all|pending|done] [--search TEXT] [--sort id|title|status] [--reverse]")
 				return nil
 			}
 			return err
 		}
 		if flags.NArg() > 0 {
 			return fmt.Errorf("unexpected argument %q", flags.Arg(0))
+		}
+		if *reverse && *sortBy == "" {
+			return fmt.Errorf("--reverse requires --sort")
 		}
 		tasks, err := LoadTasks(*file)
 		if err != nil {
@@ -71,6 +76,12 @@ func run(args []string, stdout io.Writer) error {
 		}
 		if *search != "" {
 			filtered, err = SearchTasks(filtered, *search)
+			if err != nil {
+				return err
+			}
+		}
+		if *sortBy != "" {
+			filtered, err = SortTasks(filtered, *sortBy, *reverse)
 			if err != nil {
 				return err
 			}
