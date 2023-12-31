@@ -12,14 +12,12 @@ import (
 
 const defaultTasksFile = "tasks.json"
 
-// Task is one item on the to-do list.
 type Task struct {
 	ID    int    `json:"id"`
 	Title string `json:"title"`
 	Done  bool   `json:"done"`
 }
 
-// TaskFile is the JSON storage layout.
 type TaskFile struct {
 	Tasks []Task `json:"tasks"`
 }
@@ -34,7 +32,6 @@ func nextTaskID(tasks []Task) int {
 	return nextID
 }
 
-// AddTask validates a title, appends a new task and returns the updated slice.
 func AddTask(tasks []Task, title string) ([]Task, Task, error) {
 	cleanTitle := strings.Join(strings.Fields(title), " ")
 	if cleanTitle == "" {
@@ -53,7 +50,6 @@ func findTask(tasks []Task, id int) int {
 	return -1
 }
 
-// CompleteTask marks a task as done and returns the updated slice and task.
 func CompleteTask(tasks []Task, id int) ([]Task, Task, error) {
 	if id <= 0 {
 		return tasks, Task{}, fmt.Errorf("id must be a positive integer")
@@ -69,7 +65,6 @@ func CompleteTask(tasks []Task, id int) ([]Task, Task, error) {
 	return tasks, tasks[index], nil
 }
 
-// RemoveTask deletes a task and returns the updated slice and removed task.
 func RemoveTask(tasks []Task, id int) ([]Task, Task, error) {
 	if id <= 0 {
 		return tasks, Task{}, fmt.Errorf("id must be a positive integer")
@@ -83,8 +78,6 @@ func RemoveTask(tasks []Task, id int) ([]Task, Task, error) {
 	return updated, removed, nil
 }
 
-// ClearDone removes every completed task and returns the remaining tasks and
-// how many were removed.
 func ClearDone(tasks []Task) ([]Task, int) {
 	remaining := make([]Task, 0, len(tasks))
 	removed := 0
@@ -98,7 +91,6 @@ func ClearDone(tasks []Task) ([]Task, int) {
 	return remaining, removed
 }
 
-// ReopenTask marks a completed task as pending again.
 func ReopenTask(tasks []Task, id int) ([]Task, Task, error) {
 	if id <= 0 {
 		return tasks, Task{}, fmt.Errorf("id must be a positive integer")
@@ -114,8 +106,6 @@ func ReopenTask(tasks []Task, id int) ([]Task, Task, error) {
 	return tasks, tasks[index], nil
 }
 
-// SearchTasks returns tasks whose title contains the search text, ignoring
-// letter case.
 func SearchTasks(tasks []Task, search string) ([]Task, error) {
 	needle := strings.ToLower(strings.TrimSpace(search))
 	if needle == "" {
@@ -130,8 +120,7 @@ func SearchTasks(tasks []Task, search string) ([]Task, error) {
 	return matches, nil
 }
 
-// SortTasks returns a sorted copy of the task list. Title order ignores letter
-// case, and status order puts pending tasks before completed ones.
+// title sort ignores case; status puts pending before done
 func SortTasks(tasks []Task, field string, reverse bool) ([]Task, error) {
 	clean := strings.ToLower(strings.TrimSpace(field))
 	var less func(a, b Task) bool
@@ -162,7 +151,6 @@ func SortTasks(tasks []Task, field string, reverse bool) ([]Task, error) {
 	return sorted, nil
 }
 
-// EditTask changes the title of an existing task.
 func EditTask(tasks []Task, id int, title string) ([]Task, Task, error) {
 	if id <= 0 {
 		return tasks, Task{}, fmt.Errorf("id must be a positive integer")
@@ -179,13 +167,12 @@ func EditTask(tasks []Task, id int, title string) ([]Task, Task, error) {
 	return tasks, tasks[index], nil
 }
 
-// FilterTasks returns tasks matching "all", "pending" or "done".
 func FilterTasks(tasks []Task, status string) ([]Task, error) {
 	clean := strings.ToLower(strings.TrimSpace(status))
 	if clean != "all" && clean != "pending" && clean != "done" {
 		return nil, fmt.Errorf("status must be all, pending or done")
 	}
-	var filtered []Task
+	filtered := []Task{}
 	for _, task := range tasks {
 		switch clean {
 		case "all":
@@ -199,9 +186,6 @@ func FilterTasks(tasks []Task, status string) ([]Task, error) {
 				filtered = append(filtered, task)
 			}
 		}
-	}
-	if filtered == nil {
-		filtered = []Task{}
 	}
 	return filtered, nil
 }
@@ -223,7 +207,7 @@ func validateTasks(tasks []Task) error {
 	return nil
 }
 
-// LoadTasks reads the task file. A missing file is treated as an empty list.
+// a missing file means an empty task list
 func LoadTasks(path string) ([]Task, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -245,7 +229,7 @@ func LoadTasks(path string) ([]Task, error) {
 	return file.Tasks, nil
 }
 
-// SaveTasks writes the task list atomically as indented JSON.
+// write next to the task file and rename, so a failed save keeps the old list
 func SaveTasks(path string, tasks []Task) error {
 	if tasks == nil {
 		tasks = []Task{}
